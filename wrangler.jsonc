@@ -17,9 +17,9 @@
   "observability": { "enabled": true },
 
   // Not secret: the Resend segment that newsletter sign-ups are added to.
-  // Set the real ID before deploying (Resend dashboard → Audience → Segments).
+  // Resend segment "OPA Community Newsletter".
   "vars": {
-    "RESEND_SEGMENT_ID": "REPLACE_WITH_RESEND_SEGMENT_ID"
+    "RESEND_SEGMENT_ID": "8e95772a-a951-4a2f-9e05-489ec1eb5adc"
   }
 
   // Secret, set once with:  npx wrangler secret put RESEND_API_KEY
