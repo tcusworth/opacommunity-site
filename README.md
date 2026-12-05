@@ -31,7 +31,7 @@ npx wrangler secret put RESEND_API_KEY   # once
 npx wrangler deploy
 ```
 
-Set `RESEND_SEGMENT_ID` in `wrangler.jsonc` before the first deploy.
+`RESEND_SEGMENT_ID` in `wrangler.jsonc` is the Resend segment "OPA Community Newsletter".
 
 ## Newsletter
 
@@ -40,8 +40,9 @@ Resend contact in the segment `RESEND_SEGMENT_ID` (or adds an existing
 contact to that segment). The form shows the result inline; with JavaScript
 off it falls back to a normal post and a redirect back to the page.
 
-## Transition note
+## Hosting
 
-`netlify.toml` stays until the DNS cutover so Netlify can keep serving
-`public/`. The newsletter form needs the Worker, so merge this branch only
-at cutover. Delete `netlify.toml` afterwards.
+Served by the `opacommunity-site` Worker on the Flatirons Creative Studio
+Cloudflare account, on the custom domains `opacommunity.com` and
+`www.opacommunity.com` (moved from Netlify on 2026-12-04). DNS for the zone
+is on Cloudflare; `app.opacommunity.com` points to the OVH server.

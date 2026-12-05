@@ -16,18 +16,16 @@
 
   "observability": { "enabled": true },
 
-  // Not secret: the Resend segment that newsletter sign-ups are added to.
-  // Resend segment "OPA Community Newsletter".
+  // Not secret: the Resend segment "OPA Community Newsletter".
+  // Secret, stored on the Worker and not in this file: RESEND_API_KEY
+  // (set with `npx wrangler secret put RESEND_API_KEY`, or in the dashboard
+  // as Type: Secret; needs a full-access Resend key).
   "vars": {
     "RESEND_SEGMENT_ID": "8e95772a-a951-4a2f-9e05-489ec1eb5adc"
-  }
+  },
 
-  // Secret, set once with:  npx wrangler secret put RESEND_API_KEY
-  // (needs a Resend key that can manage contacts, not a sending-only key)
-
-  // Added at cutover, once opacommunity.com is a zone on this Cloudflare account:
-  // "routes": [
-  //   { "pattern": "opacommunity.com", "custom_domain": true },
-  //   { "pattern": "www.opacommunity.com", "custom_domain": true }
-  // ]
+  "routes": [
+    { "pattern": "opacommunity.com", "custom_domain": true },
+    { "pattern": "www.opacommunity.com", "custom_domain": true }
+  ]
 }
