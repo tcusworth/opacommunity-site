@@ -1,0 +1,31 @@
+{
+  "$schema": "./node_modules/wrangler/config-schema.json",
+  "name": "opacommunity-site",
+  "main": "src/worker.js",
+  "compatibility_date": "2026-12-04",
+
+  // Static site lives in ./public. Only /api/* reaches the Worker script;
+  // everything else is served straight from the assets, with _redirects
+  // and _headers applied.
+  "assets": {
+    "directory": "./public/",
+    "binding": "ASSETS",
+    "not_found_handling": "404-page",
+    "run_worker_first": ["/api/*"]
+  },
+
+  "observability": { "enabled": true },
+
+  // Not secret: the Resend segment "OPA Community Newsletter".
+  // Secret, stored on the Worker and not in this file: RESEND_API_KEY
+  // (set with `npx wrangler secret put RESEND_API_KEY`, or in the dashboard
+  // as Type: Secret; needs a full-access Resend key).
+  "vars": {
+    "RESEND_SEGMENT_ID": "8e95772a-a951-4a2f-9e05-489ec1eb5adc"
+  },
+
+  "routes": [
+    { "pattern": "opacommunity.com", "custom_domain": true },
+    { "pattern": "www.opacommunity.com", "custom_domain": true }
+  ]
+}

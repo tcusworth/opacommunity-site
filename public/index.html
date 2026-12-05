@@ -573,6 +573,11 @@
       background:var(--paper);
       color:var(--ink-900);
     }
+    .news-status{
+      margin:10px 0 0; min-height:1.4em;
+      font-size:13.5px; color:var(--ink-700);
+    }
+    .news-status.is-error{ color:#b3261e; }
     .news-form input:focus{
       outline:none;
       border-color:var(--accent);
@@ -849,12 +854,12 @@
         <p class="news-blurb">
           One email a month. Notable forum threads, OPA news from the field. Unsubscribe anytime.
         </p>
-        <form class="news-form" name="newsletter" method="POST" data-netlify="true" netlify-honeypot="bot-field">
-          <input type="hidden" name="form-name" value="newsletter" />
-          <p class="hp-field" aria-hidden="true"><label>Don't fill this out: <input name="bot-field" /></label></p>
-          <input type="email" name="email" required placeholder="you@plant.example" aria-label="email" />
+        <form class="news-form" id="news-form" name="newsletter" method="POST" action="/api/subscribe">
+          <p class="hp-field" aria-hidden="true"><label>Don't fill this out: <input name="bot-field" tabindex="-1" autocomplete="off" /></label></p>
+          <input type="email" name="email" required maxlength="320" placeholder="you@plant.example" aria-label="email" />
           <button type="submit" class="btn btn-primary btn-sm">Subscribe</button>
         </form>
+        <p class="news-status" id="news-status" role="status" aria-live="polite"></p>
       </div>
     </div>
 
@@ -866,6 +871,53 @@
       <span class="mono-tag tiny muted">v1.0 · 2026-05</span>
     </div>
   </footer>
+
+  <script>
+    // Newsletter sign-up: posts to the Worker at /api/subscribe and shows the
+    // result inline. Without JavaScript the form still posts and the Worker
+    // redirects back here with ?subscribed=1 (or 0).
+    (function () {
+      var form = document.getElementById("news-form");
+      var status = document.getElementById("news-status");
+      if (!form || !status) return;
+
+      var OK = "Thanks — you're on the list.";
+      var FAIL = "Sorry, that didn't work. Please try again later.";
+
+      function show(text, isError) {
+        status.textContent = text;
+        status.classList.toggle("is-error", !!isError);
+      }
+
+      var result = new URLSearchParams(location.search).get("subscribed");
+      if (result === "1") show(OK);
+      else if (result === "0") show(FAIL, true);
+
+      form.addEventListener("submit", function (e) {
+        e.preventDefault();
+        var button = form.querySelector("button");
+        button.disabled = true;
+        show("Subscribing…");
+        fetch(form.action, {
+          method: "POST",
+          headers: { Accept: "application/json" },
+          body: new FormData(form)
+        })
+          .then(function (res) {
+            return res.json().catch(function () { return {}; }).then(function (data) {
+              if (res.ok && data.ok) {
+                form.reset();
+                show(OK);
+              } else {
+                show(data.error || FAIL, true);
+              }
+            });
+          })
+          .catch(function () { show(FAIL, true); })
+          .then(function () { button.disabled = false; });
+      });
+    })();
+  </script>
 
   <style>
     /* Production-only additions */
