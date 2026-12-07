@@ -24,6 +24,15 @@
     "RESEND_SEGMENT_ID": "8e95772a-a951-4a2f-9e05-489ec1eb5adc"
   },
 
+  // Branch previews (Workers Builds runs `wrangler preview` on non-master
+  // branches). A deliberately invalid segment, so a test sign-up on a preview
+  // can never land on the real newsletter list.
+  "previews": {
+    "vars": {
+      "RESEND_SEGMENT_ID": "preview-no-signups"
+    }
+  },
+
   "routes": [
     { "pattern": "opacommunity.com", "custom_domain": true },
     { "pattern": "www.opacommunity.com", "custom_domain": true }
