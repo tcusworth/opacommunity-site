@@ -10,6 +10,11 @@
 //   otherwise redirects back to the page (works with JavaScript off).
 //
 // Needs:  env.RESEND_API_KEY (secret), env.RESEND_SEGMENT_ID (var)
+//
+// GET /api/stats  — live numbers for the landing page, read from the app's
+//   public endpoints (member count, public discussions, the next event) and
+//   cached for 10 minutes. On any failure it returns { ok: false } and the
+//   page simply leaves the numbers out.
 
 const RESEND_API = "https://api.resend.com";
 const EMAIL_RE = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
@@ -25,6 +30,11 @@ export default {
   async fetch(request, env) {
     const url = new URL(request.url);
 
+    if (url.pathname === "/api/stats") {
+      if (request.method !== "GET") return reply(request, url, 405, { ok: false, error: "Method not allowed" }, { Allow: "GET" });
+      return handleStats(request, env);
+    }
+
     if (url.pathname === "/api/subscribe") {
       if (request.method !== "POST") {
         return reply(request, url, 405, { ok: false, error: "Method not allowed" }, { Allow: "POST" });
@@ -35,6 +45,51 @@ export default {
     return reply(request, url, 404, { ok: false, error: "Not found" });
   },
 };
+
+const APP_ORIGIN = "https://app.opacommunity.com";
+const STATS_TTL = 600;
+
+async function appQuery(origin, name) {
+  const res = await fetch(`${origin}/api/trpc/${name}`, { headers: { Accept: "application/json" }, signal: AbortSignal.timeout(5000) });
+  if (!res.ok) throw new Error(`${name}: ${res.status}`);
+  const body = await res.json();
+  return body?.result?.data?.json ?? body?.result?.data;
+}
+
+/** The next event worth showing: one that is live now, else the soonest upcoming one. */
+export function pickNextEvent(events, now = Date.now()) {
+  if (!Array.isArray(events)) return null;
+  const live = events.find((e) => e.isLive);
+  const next = live ?? events
+    .filter((e) => e.status !== "cancelled" && e.status !== "completed" && new Date(e.startDate).getTime() > now)
+    .sort((a, b) => new Date(a.startDate) - new Date(b.startDate))[0];
+  return next ? { title: String(next.title), startDate: next.startDate, isLive: !!next.isLive, url: `${APP_ORIGIN}/events/${next.id}` } : null;
+}
+
+async function handleStats(request, env) {
+  const cache = caches.default;
+  const key = new Request(new URL("/api/stats", request.url).toString());
+  const hit = await cache.match(key);
+  if (hit) return hit;
+  const origin = env.APP_ORIGIN || APP_ORIGIN;
+  let body;
+  try {
+    const [members, forum, events] = await Promise.all([
+      appQuery(origin, "directory.getMemberCounts"),
+      appQuery(origin, "forum.getStats"),
+      appQuery(origin, "events.browse"),
+    ]);
+    body = { ok: true, members: Number(members?.total ?? 0), discussions: Number(forum?.totalDiscussions ?? 0), nextEvent: pickNextEvent(events) };
+  } catch (e) {
+    console.error("stats:", String(e?.message ?? e));
+    return new Response(JSON.stringify({ ok: false }), { status: 200, headers: { "Content-Type": "application/json", ...SECURITY_HEADERS } });
+  }
+  const res = new Response(JSON.stringify(body), {
+    headers: { "Content-Type": "application/json", "X-Content-Type-Options": "nosniff", "Cache-Control": `public, max-age=${STATS_TTL}` },
+  });
+  await cache.put(key, res.clone());
+  return res;
+}
 
 async function handleSubscribe(request, env, url) {
   // Only accept posts from this site's own pages.

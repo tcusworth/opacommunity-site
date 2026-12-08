@@ -1,3 +1,5 @@
-/join    https://app.opacommunity.com         302
-/signin  https://app.opacommunity.com/signin  302
+/join    https://app.opacommunity.com/register  302
+/signin  https://app.opacommunity.com/signin    302
+/ask     https://app.opacommunity.com/ask       302
+/events  https://app.opacommunity.com/events    302
 /forum   https://app.opacommunity.com         302
